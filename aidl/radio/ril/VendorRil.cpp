@@ -110,6 +110,13 @@ void VendorRil::sapRequest(RIL_SOCKET_ID socket, int id, const void* data, size_
 
 void VendorRil::dispatch(const SecRilFunctions* functions, RIL_SOCKET_ID socket, int id,
                          const void* data, size_t length, ResponseCallback callback) {
+    if (functions == nullptr) {
+        LOG(ERROR) << "Request " << id << " before the RIL is ready";
+        if (callback) {
+            callback(RIL_E_RADIO_NOT_AVAILABLE, nullptr, 0);
+        }
+        return;
+    }
     auto* request = new Request{id, socket, std::move(callback)};
     {
         std::lock_guard lock(mRequestsMutex);
@@ -119,6 +126,10 @@ void VendorRil::dispatch(const SecRilFunctions* functions, RIL_SOCKET_ID socket,
 }
 
 RIL_RadioState VendorRil::radioState(RIL_SOCKET_ID socket) {
+    // The blob can report a radio state change before RIL_Init has returned.
+    if (mFunctions == nullptr) {
+        return RADIO_STATE_UNAVAILABLE;
+    }
     return mFunctions->onStateRequest(socket);
 }
 
