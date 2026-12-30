@@ -8,6 +8,12 @@
 
 #include "SehRadioResponse.h"
 
+#include <android-base/logging.h>
+
+#include <chrono>
+#include <cstdlib>
+#include <thread>
+
 namespace vendor {
 namespace samsung {
 namespace hardware {
@@ -16,6 +22,7 @@ namespace V2_2 {
 namespace implementation {
 
 using ::android::hardware::Void;
+using ::android::hardware::radio::V1_0::RadioError;
 
 Return<void> SehRadioResponse::getIccCardStatusResponse() {
     return Void();
@@ -210,6 +217,18 @@ Return<void> SehRadioResponse::getVendorSpecificConfigurationResponse(
 
 Return<void> SehRadioResponse::setVendorSpecificConfigurationResponse(
         const RadioResponseInfo& info) {
+    if (info.error == RadioError::NONE) {
+        LOG(INFO) << "Vendor configuration accepted";
+    } else if (info.error == RadioError::RADIO_NOT_AVAILABLE) {
+        // The RIL was not ready and dropped it. Let init restart us, which sends it again.
+        LOG(ERROR) << "Radio not available, sending the vendor configuration again later";
+        std::thread([] {
+            std::this_thread::sleep_for(std::chrono::seconds(5));
+            exit(1);
+        }).detach();
+    } else {
+        LOG(ERROR) << "Vendor configuration refused: " << static_cast<int32_t>(info.error);
+    }
     return Void();
 }
 
