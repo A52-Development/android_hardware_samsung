@@ -50,7 +50,7 @@ std::vector<C> LoadConfiguration(std::string data) {
     std::vector<C> config;
 
     for (std::string line : Split(data, "\n")) {
-        if (line == "\0") break;
+        if (line.empty()) continue;
 
         std::vector<std::string> parts = Split(line, "=");
         if (parts.size() == 2) {

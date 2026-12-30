@@ -31,14 +31,14 @@
 
 void LoadProperties(std::string data, std::map<std::string, std::string>& properties) {
     for (std::string line : android::base::Split(data, "\n")) {
-        if (line == "\0") break;
+        if (line.empty()) continue;
 
         std::vector<std::string> parts = android::base::Split(line, "=");
         if (parts.size() == 2) {
-            LOG(INFO) << "Loading property: " << line;
+            LOG(INFO) << "Loading property: " << parts[0];
             properties[parts.at(0)] = parts.at(1);
         } else {
-            LOG(ERROR) << "Invalid data: " << line;
+            LOG(ERROR) << "Ignoring a line that is not key=value";
         }
     }
 }
